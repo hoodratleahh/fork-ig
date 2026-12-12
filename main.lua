@@ -989,20 +989,21 @@ if not x or typeof(x)~="table"then
 x={v}
 end
 
+-- PERF: Overdrive-style direct position write. Per-frame TweenService:Create (60+ tweens/sec
+-- during a drag) is what made the window lag on move. Direct write + magnitude runaway guard
+-- is how ODH achieves its silky drag feel.
+local _prevDragPt=Vector2.new()
 local function update(H)
 if not B or not G.CanDraggable then
 return
 end
 
 local J=H.Position-C
-p.Tween(v,0.02,{
-Position=UDim2.new(
-F.X.Scale,
-F.X.Offset+J.X,
-F.Y.Scale,
-F.Y.Offset+J.Y
-),
-}):Play()
+local nx,ny=F.X.Offset+J.X,F.Y.Offset+J.Y
+local pt=Vector2.new(nx,ny)
+if (_prevDragPt-pt).Magnitude>160 then return end
+v.Position=UDim2.new(F.X.Scale,nx,F.Y.Scale,ny)
+_prevDragPt=pt
 end
 
 for H,J in pairs(x)do
@@ -1018,6 +1019,7 @@ A=J
 B=true
 C=L.Position
 F=v.Position
+p._Dragging=true  -- PERF: module-level flag read by hover handlers to short-circuit tween allocations during drag
 
 if z and typeof(z)=="function"then
 z(true,A)
@@ -1027,6 +1029,7 @@ L.Changed:Connect(function()
 if L.UserInputState==Enum.UserInputState.End then
 B=false
 A=nil
+p._Dragging=false
 
 if z and typeof(z)=="function"then
 z(false,nil)
@@ -2638,44 +2641,12 @@ task.wait(0.045)
 _ts:Create(_es,TweenInfo.new(0.2,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Scale=1}):Play()
 _ts:Create(_mc,TweenInfo.new(0.2,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Position=UDim2.new(0.5,0,0.5,0),Rotation=0}):Play()
 task.wait(0.22)
-task.spawn(function()
-task.delay(0.6,function()
-while _mc and _mc.Parent do
-_ts:Create(_mc,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Rotation=0.5}):Play()
-task.wait(2.4)
-if not(_mc and _mc.Parent)then break end
-_ts:Create(_mc,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Rotation=-0.5}):Play()
-task.wait(2.4)
-end
-end)
-while _mc and _mc.Parent do
-_ts:Create(_mc,TweenInfo.new(1.8,Enum.EasingStyle.Quart,Enum.EasingDirection.InOut),{Position=UDim2.new(0.5,0,0.5,-7)}):Play()
-task.wait(1.8)
-if not(_mc and _mc.Parent)then break end
-_ts:Create(_mc,TweenInfo.new(1.3,Enum.EasingStyle.Quart,Enum.EasingDirection.InOut),{Position=UDim2.new(0.5,0,0.5,7)}):Play()
-task.wait(1.3)
-end
-end)
-task.spawn(function()
-task.wait(0.4)
-while _es and _es.Parent do
-_ts:Create(_es,TweenInfo.new(3.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Scale=1.004}):Play()
-task.wait(3.8)
-if not(_es and _es.Parent)then break end
-_ts:Create(_es,TweenInfo.new(3.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Scale=0.996}):Play()
-task.wait(3.8)
-end
-end)
-end
-
-if aj.UIElements.PopupGradient then
-task.spawn(function()
-local ar=aj.UIElements.PopupGradient
-while ar and ar.Parent and ar.Parent.Parent do
-ac(ar,3,{Rotation=ar.Rotation+360},Enum.EasingStyle.Linear,Enum.EasingDirection.InOut):Play()
-task.wait(3)
-end
-end)
+-- PERF: three perpetual MainContainer wobble loops (Rotation, Position, UIScale) deleted.
+-- MainContainer is the parent of UIElements.Main; every frame of these tweens re-flowed
+-- AbsolutePosition through the entire topbar/content descendant tree, double-flowing during
+-- a drag (drag writes Main.Position while wobble simultaneously writes MainContainer.Position).
+-- The one-shot intro tween above (lines 2629-2640) is kept so open-animation still bounces.
+-- PopupGradient perpetual rotation spin also deleted (same GPU-reshade cost as window border).
 end
 
 task.spawn(function()
@@ -3336,6 +3307,14 @@ task.spawn(render)
 end
 
 local function renderOnChange()
+-- PERF: in MM2 (and most games), camera.CFrame changes EVERY frame of mouse-look.
+-- Wiring render() to CFrame was firing a ScreenPointToRay + Workspace Part CFrame
+-- write every single camera update. Hubs that don't use acrylic glass (p._AcrylicEnabled
+-- not explicitly true) skip the camera listeners entirely. One-shot render still runs.
+if not p._AcrylicEnabled then
+task.spawn(render)
+return
+end
 local ak=aa(game:GetService"Workspace").CurrentCamera
 if not ak then
 return
@@ -10938,6 +10917,7 @@ end)
 end
 
 ah.AddSignal(ap.UIElements.Main.MouseEnter,function()
+if p._Dragging then return end  -- PERF: a drag sweeping across 5 sidebar tabs would otherwise spawn ~30 tweens
 if not ap.Locked then
 ah.SetThemeTag(ap.UIElements.Main.Frame,{
 ImageTransparency="TabBackgroundHoverTransparency",
@@ -10950,9 +10930,10 @@ local aHS=as and as:FindFirstChild("HoverScale")
 if aHS then ah.Tween(aHS,0.18,{Scale=1.18},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()end
 local aSp=aT:FindFirstChild("Spark")
 if aSp then
+-- PERF: Spark fades in on enter. The old 300ms task.delay auto-fade orphaned under drag
+-- (kept firing after MouseLeave). Now MouseLeave handles the reset.
 aSp.TextTransparency=1 aSp.Rotation=-30
 ah.Tween(aSp,0.16,{TextTransparency=0,Rotation=20}):Play()
-task.delay(0.3,function()if aSp.Parent then ah.Tween(aSp,0.25,{TextTransparency=1,Rotation=70}):Play()end end)
 end
 end
 if ap.UIElements.Shine then
@@ -10977,12 +10958,15 @@ au=nil
 end
 end
 ah.AddSignal(ap.UIElements.Main.MouseLeave,function()
+if p._Dragging then return end  -- PERF: see MouseEnter above
 if ap.Desc then aCloseTip()end
 local aT=ap.UIElements.Tile
 if aT then
 if ap.IconColor then ah.Tween(aT,0.2,{ImageColor3=ap.Selected and ap.IconColor:Lerp(Color3.new(1,1,1),0.12)or ap.IconColor}):Play()end
 local aHS=as and as:FindFirstChild("HoverScale")
 if aHS then ah.Tween(aHS,0.2,{Scale=1}):Play()end
+local aSp=aT:FindFirstChild("Spark")
+if aSp then ah.Tween(aSp,0.2,{TextTransparency=1,Rotation=70}):Play() end
 end
 end)
 ah.AddSignal(ap.UIElements.Main.InputEnded,function()
@@ -12847,6 +12831,9 @@ au.UIElements.Main.Main.Topbar.Left.Position=UDim2.new(
 end)
 end
 
+-- PERF: GradientBorder perpetual Rotation spin deleted. Border Frame no longer needs
+-- GPU re-shading on every tween frame, especially during drag when Main.Position is
+-- also being written. The gradient stays visible, it just sits still.
 task.spawn(function()
 local _bg=au.UIElements.Main:FindFirstChild("Background")
 local _gb=_bg and _bg:FindFirstChild("GradientBorder")
@@ -12855,11 +12842,6 @@ local _g=_s and _s:FindFirstChildOfClass"UIGradient"
 if not _g then return end
 au.UIElements.WindowGradient=_g
 au.UIElements.WindowStroke=_s
-local _ts=game:GetService"TweenService"
-while _bg and _bg.Parent do
-_ts:Create(_g,TweenInfo.new(3,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut),{Rotation=_g.Rotation+360}):Play()
-task.wait(3)
-end
 end)
 function au.SetBorderGradient(v,colorSeq,thickness)
 if au._BorderFrame then au._BorderFrame:Destroy() au._BorderFrame=nil end
@@ -12979,6 +12961,7 @@ z()
 end
 end)
 al.AddSignal(H.MouseEnter,function()
+if p._Dragging then return end  -- PERF: cursor sweeping across topbar buttons during drag would otherwise spawn 4-6 tweens per button
 if au.Topbar.ButtonsType=="Default"then
 an(H,0.15,{ImageTransparency=0.93}):Play()
 an(H.Outline,0.15,{ImageTransparency=0.75}):Play()
@@ -13008,6 +12991,7 @@ an(H.UIScale,0.2,{Scale=0.9},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Pl
 end)
 
 al.AddSignal(H.MouseLeave,function()
+if p._Dragging then return end  -- PERF: same reason as MouseEnter above
 if au.Topbar.ButtonsType=="Default"then
 an(H,0.1,{ImageTransparency=1}):Play()
 an(H.Outline,0.1,{ImageTransparency=1}):Play()
@@ -13918,14 +13902,17 @@ local entry={Visual=vis,Slot=slot,Index=tab.Index,Selected=false,Tab=tab}
 aDockTiles[#aDockTiles+1]=entry
 local hit=vis.Hit
 al.AddSignal(hit.MouseEnter,function()
-aDockSfx("Hover")
+if p._Dragging then return end  -- PERF: dock is the primary nav surface; cursor sweeping it during a drag spawned 8 tweens + a Sound per tile
+-- Removed aDockSfx("Hover") call — hover sound-on-sweep adds up to dozens of Sound instances
+-- per drag. Click sound still fires below.
 an(vis.HoverScale,0.18,{Scale=1.2},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
 an(vis,0.12,{ImageTransparency=0}):Play()
 an(vis.Glyph,0.12,{ImageTransparency=0}):Play()
 vis.Spark.Rotation=-30
 vis.Spark.TextTransparency=1
 an(vis.Spark,0.16,{TextTransparency=0,Rotation=20}):Play()
-task.delay(0.22,function()if vis.Parent then an(vis.Spark,0.25,{TextTransparency=1}):Play()end end)
+-- Orphan task.delay removed; MouseLeave handles the Spark reset so it can't fire
+-- after the cursor has already left (which happens every frame during a drag sweep).
 if aDockLabel then
 aDockLabel.TextLabel.Text=tab.Title
 aDockLabel.ImageColor3=col
@@ -13938,7 +13925,9 @@ an(aDockLabel.TextLabel,0.14,{TextTransparency=0}):Play()
 end
 end)
 al.AddSignal(hit.MouseLeave,function()
+if p._Dragging then return end  -- PERF: see MouseEnter above
 an(vis.HoverScale,0.2,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+an(vis.Spark,0.2,{TextTransparency=1,Rotation=70}):Play()
 if not entry.Selected then
 an(vis,0.18,{ImageTransparency=0.42}):Play()
 an(vis.Glyph,0.18,{ImageTransparency=0.3}):Play()
