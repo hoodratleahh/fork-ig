@@ -13669,11 +13669,10 @@ end
 -- TileSize, Gap, Pad, Peek, Offset, Radius, AutoHide, HideDelay.
 au.Nav="Sidebar"
 au.DockConfig={TileSize=40,Glyph=20,Gap=6,Pad=8,Peek=12,Offset=12,Radius=18,AutoHide=true,HideDelay=0.7}
-local aDock,aDockTiles,aDockLabel,aDockHoverEntry=nil,{},nil,nil
+local aDock,aDockTiles,aDockLabel=nil,{},nil
 local aDockHidden=true
 local aDockPoll
 local aDockHideAt
-local aDockRevealUntil
 local function aDockH()local C=au.DockConfig return C.TileSize+C.Pad*2 end
 local function aDockIcon(name)
 local ok,r=pcall(function()return al.Icon(name)end)
@@ -13711,10 +13710,9 @@ if not aDock then return end
 aDockHidden=false
 aDockHideAt=nil
 aDock.ZIndex=au.IsFullscreen and 98 or 0
-if instant then aDock.Position=aDockPos(true)aDockRevealUntil=nil else
+if instant then aDock.Position=aDockPos(true)else
 an(aDock,0.32,{Position=aDockPos(true)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 aDockSfx("Reveal")
-aDockRevealUntil=os.clock()+0.42 -- let the staggered tile pop-in finish before the hover poll touches HoverScale
 end
 an(aDock.Grip,0.2,{BackgroundTransparency=1}):Play()
 an(aDock.Shadow,0.3,{ImageTransparency=0.5}):Play()
@@ -13753,7 +13751,6 @@ end
 local function aDockBuild()
 if aDock then aDock:Destroy()aDock=nil end
 aDockTiles={}
-aDockHoverEntry=nil
 local C=au.DockConfig
 local H=aDockH()
 local tabs={}
@@ -13927,13 +13924,44 @@ Text="",
 ZIndex=5,
 }),
 })
-local entry={Visual=vis,Slot=slot,Index=tab.Index,Selected=false,Hovered=false,Tab=tab,Col=col,GlyphCol=glyphCol}
+local entry={Visual=vis,Slot=slot,Index=tab.Index,Selected=false,Hovered=false,Tab=tab}
 aDockTiles[#aDockTiles+1]=entry
 local hit=vis.Hit
--- Per-tile hover (magnify + name label below the tile) is driven by the dock's
--- RenderStepped poll from cursor position: MouseEnter/MouseLeave proved unreliable on
--- these CoreGui tiles (only clicks fired), so names never showed on a cursor sweep.
--- See aDockApplyHover + the hover block in aDockStartPoll. Clicks still fire below.
+al.AddSignal(hit.MouseEnter,function()
+if p._Dragging then return end  -- PERF: dock is the primary nav surface; cursor sweeping it during a drag spawned 8 tweens + a Sound per tile
+-- Removed aDockSfx("Hover") call — hover sound-on-sweep adds up to dozens of Sound instances
+-- per drag. Click sound still fires below.
+entry.Hovered=true
+an(vis.HoverScale,0.18,{Scale=1.2},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
+an(vis,0.12,{ImageTransparency=0}):Play()
+an(vis.Glyph,0.12,{ImageTransparency=0}):Play()
+vis.Spark.Rotation=-30
+vis.Spark.TextTransparency=1
+an(vis.Spark,0.16,{TextTransparency=0,Rotation=20}):Play()
+-- Orphan task.delay removed; MouseLeave handles the Spark reset so it can't fire
+-- after the cursor has already left (which happens every frame during a drag sweep).
+if aDockLabel then
+aDockLabel.TextLabel.Text=tab.Title
+aDockLabel.ImageColor3=col
+aDockLabel.TextLabel.TextColor3=glyphCol
+local sc=at.WindUI.UIScale or 1
+local sx=(slot.AbsolutePosition.X+slot.AbsoluteSize.X/2-aDock.AbsolutePosition.X)/sc
+aDockLabel.Position=UDim2.new(0,sx,1,12)
+an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,1,8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+an(aDockLabel.TextLabel,0.14,{TextTransparency=0}):Play()
+end
+end)
+al.AddSignal(hit.MouseLeave,function()
+if p._Dragging then return end  -- PERF: see MouseEnter above
+entry.Hovered=false
+an(vis.HoverScale,0.2,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+an(vis.Spark,0.2,{TextTransparency=1,Rotation=70}):Play()
+if not entry.Selected then
+an(vis,0.18,{ImageTransparency=0.28}):Play()
+an(vis.Glyph,0.18,{ImageTransparency=0.06}):Play()
+end
+aDockLabelHide()
+end)
 al.AddSignal(hit.MouseButton1Click,function()
 aDockSfx("Click")
 an(vis.HoverScale,0.08,{Scale=1.05}):Play()
@@ -13944,62 +13972,10 @@ end
 aDockSelect(B.SelectedTab)
 end
 local function aDockInside(p,x,y,w,h)return p.X>=x and p.X<=x+w and p.Y>=y and p.Y<=y+h end
-local function aDockApplyHover(entry)
-if aDockHoverEntry==entry then return end
-local prev=aDockHoverEntry
-aDockHoverEntry=entry
-if prev and prev.Visual and prev.Visual.Parent then
-local pv=prev.Visual
-an(pv.HoverScale,0.2,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-an(pv.Spark,0.2,{TextTransparency=1,Rotation=70}):Play()
-if not prev.Selected then
-an(pv,0.18,{ImageTransparency=0.28}):Play()
-an(pv.Glyph,0.18,{ImageTransparency=0.06}):Play()
-end
-end
-if entry and entry.Visual and entry.Visual.Parent then
-local vis=entry.Visual
-an(vis.HoverScale,0.18,{Scale=1.2},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
-an(vis,0.12,{ImageTransparency=0}):Play()
-an(vis.Glyph,0.12,{ImageTransparency=0}):Play()
-vis.Spark.Rotation=-30
-vis.Spark.TextTransparency=1
-an(vis.Spark,0.16,{TextTransparency=0,Rotation=20}):Play()
-if aDockLabel then
-aDockLabel.TextLabel.Text=entry.Tab.Title
-aDockLabel.ImageColor3=entry.Col
-aDockLabel.TextLabel.TextColor3=entry.GlyphCol
-local sc=at.WindUI.UIScale or 1
-local slot=entry.Slot
-local sx=(slot.AbsolutePosition.X+slot.AbsoluteSize.X/2-aDock.AbsolutePosition.X)/sc
-aDockLabel.Position=UDim2.new(0,sx,1,12)
-an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,1,8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-an(aDockLabel.TextLabel,0.14,{TextTransparency=0}):Play()
-end
-else
-aDockLabelHide()
-end
-end
 local function aDockStartPoll()
 if aDockPoll then return end
 aDockPoll=af.RenderStepped:Connect(function()
 if not aDock or au.Nav~="Dock"or au.Closed then return end
-do -- cursor-driven per-tile magnify + name label (runs whether or not AutoHide is on)
-local mh=ae:GetMouseLocation()
-if p._Dragging or aDockHidden or au.Closed or not aDock.Visible or(aDockRevealUntil and os.clock()<aDockRevealUntil)then
-aDockApplyHover(nil)
-else
-local hv
-for _,entry in ipairs(aDockTiles)do
-local slot=entry.Slot
-if slot and slot.Parent then
-local sp,ss=slot.AbsolutePosition,slot.AbsoluteSize
-if mh.X>=sp.X and mh.X<=sp.X+ss.X and mh.Y>=sp.Y and mh.Y<=sp.Y+ss.Y then hv=entry break end
-end
-end
-aDockApplyHover(hv)
-end
-end
 local C=au.DockConfig
 if not C.AutoHide or not ae.MouseEnabled then
 if aDockHidden then aDockShow()end
