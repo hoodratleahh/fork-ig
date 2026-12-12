@@ -375,9 +375,13 @@ local l
 if d:IsStudio()or not writefile then
 l=a.load'a'
 else
-l=loadstring(
-game.HttpGetAsync and game:HttpGetAsync(j)or h:GetAsync(j)
-)()
+local src
+for _=1,4 do
+local ok,res=pcall(function()return game.HttpGetAsync and game:HttpGetAsync(j)or h:GetAsync(j)end)
+if ok and type(res)=="string"and #res>0 then src=res break end
+task.wait(0.4)
+end
+l=loadstring(src)()
 end
 
 l.SetIconsType"lucide"
@@ -502,9 +506,10 @@ return v
 end
 
 function p.DisconnectAll()
-for r,u in next,p.Signals do
-local v=table.remove(p.Signals,r)
-v:Disconnect()
+for r=#p.Signals,1,-1 do
+local v=p.Signals[r]
+p.Signals[r]=nil
+pcall(function()v:Disconnect()end)
 end
 end
 
@@ -1052,7 +1057,7 @@ end
 end)
 end
 
-e.InputChanged:Connect(function(H)
+p.AddSignal(e.InputChanged,function(H)
 if B and A~=nil then
 if
 H.UserInputType==Enum.UserInputType.MouseMovement
@@ -6559,14 +6564,10 @@ if aw then
 ad(aq.Frame,0.35,{
 Position=UDim2.new(0,au-at-2,0.5,0),
 },Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
-ab.SetThemeTag(aq.Frame.Bar.Highlight.Glass,{ImageColor3="Toggle"},0.15)
-ad(aq.Frame.Bar.Highlight.Glass,0.15,{ImageTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 else
 ad(aq.Frame,0.35,{
 Position=UDim2.new(0,2,0.5,0),
 },Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
-ab.SetThemeTag(aq.Frame.Bar.Highlight.Glass,{ImageColor3="Text"},0.15)
-ad(aq.Frame.Bar.Highlight.Glass,0.15,{ImageTransparency=0.85},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 else
 if aw then
@@ -6625,11 +6626,15 @@ end
 
 ax=ax~=false
 
-task.spawn(function()
+local aClick=am._FromClick
+am._FromClick=nil
 if aj and ax then
-ab.SafeCallback(aj,aw)
+if aClick then
+task.delay(0,function()ab.SafeCallback(aj,aw)end)
+else
+task.spawn(function()ab.SafeCallback(aj,aw)end)
 end
-end)
+end
 end
 
 
@@ -6688,6 +6693,7 @@ if as then as:Disconnect()as=nil end
 
 if aB then return end
 
+am._FromClick=true
 if not b then
 ax:Set(not ax.Value,true,false)
 else
@@ -6696,6 +6702,7 @@ local g=f+at/2
 local h=g>au/2
 ax:Set(h,true,false)
 end
+am._FromClick=nil
 
 ad(aq.Frame.Bar.UIScale,0.23,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 ad(aq.Frame.Bar.Highlight.BarOverlay,0.23,{ImageTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
@@ -13476,12 +13483,10 @@ au.AcrylicPaint.Model:Destroy()
 end
 au.Destroyed=true
 task.wait(0.4)
-at.WindUI.ScreenGui:Destroy()
-at.WindUI.NotificationGui:Destroy()
-at.WindUI.DropdownGui:Destroy()
-at.WindUI.TooltipGui:Destroy()
-
-al.DisconnectAll()
+pcall(al.DisconnectAll)
+for _,gn in ipairs({"ScreenGui","NotificationGui","DropdownGui","TooltipGui"})do
+pcall(function()at.WindUI[gn]:Destroy()end)
+end
 
 return
 end)
@@ -13490,6 +13495,8 @@ end
 return A
 end
 function au.Destroy(z)
+if au._DockStopPoll then au._DockStopPoll()end
+pcall(al.DisconnectAll)
 return au:Close():Destroy()
 end
 function au.Toggle(z)
@@ -14010,6 +14017,7 @@ end
 end)
 end
 local function aDockStopPoll()if aDockPoll then aDockPoll:Disconnect()aDockPoll=nil end end
+au._DockStopPoll=aDockStopPoll
 function au.SetNav(z,mode,opts)
 mode=(mode=="Dock")and"Dock"or"Sidebar"
 if type(opts)=="table"then for k,v in pairs(opts)do if k~="Size"then au.DockConfig[k]=v end end end
