@@ -13859,9 +13859,9 @@ Parent=aDock.Tiles,
 })
 end
 order=order+1
-local col=tab.IconColor or Color3.fromRGB(120,124,140)
+local col=Color3.fromRGB(91,143,212)
 local _,s,v=col:ToHSV()
-local glyphCol=(v>0.85 and s<0.45)and Color3.fromRGB(28,22,26)or Color3.new(1,1,1)
+local glyphCol=Color3.new(1,1,1)
 local ic=tab.Icon and aDockIcon(tab.Icon)
 local slot=am("Frame",{
 Name="Slot"..tostring(tab.Index),
