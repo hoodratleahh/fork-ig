@@ -13764,8 +13764,8 @@ aDockLabel=al.NewRoundFrame(8,"Squircle",{
 Name="Label",
 Size=UDim2.new(0,0,0,24),
 AutomaticSize="X",
-AnchorPoint=Vector2.new(0.5,1),
-Position=UDim2.new(0.5,0,0,-8),
+AnchorPoint=Vector2.new(0.5,0),
+Position=UDim2.new(0.5,0,1,8),
 ImageColor3=Color3.fromRGB(255,255,255),
 ImageTransparency=1,
 ZIndex=6,
@@ -13924,13 +13924,14 @@ Text="",
 ZIndex=5,
 }),
 })
-local entry={Visual=vis,Slot=slot,Index=tab.Index,Selected=false,Tab=tab}
+local entry={Visual=vis,Slot=slot,Index=tab.Index,Selected=false,Hovered=false,Tab=tab}
 aDockTiles[#aDockTiles+1]=entry
 local hit=vis.Hit
 al.AddSignal(hit.MouseEnter,function()
 if p._Dragging then return end  -- PERF: dock is the primary nav surface; cursor sweeping it during a drag spawned 8 tweens + a Sound per tile
 -- Removed aDockSfx("Hover") call — hover sound-on-sweep adds up to dozens of Sound instances
 -- per drag. Click sound still fires below.
+entry.Hovered=true
 an(vis.HoverScale,0.18,{Scale=1.2},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
 an(vis,0.12,{ImageTransparency=0}):Play()
 an(vis.Glyph,0.12,{ImageTransparency=0}):Play()
@@ -13945,13 +13946,14 @@ aDockLabel.ImageColor3=col
 aDockLabel.TextLabel.TextColor3=glyphCol
 local sc=at.WindUI.UIScale or 1
 local sx=(slot.AbsolutePosition.X+slot.AbsoluteSize.X/2-aDock.AbsolutePosition.X)/sc
-aDockLabel.Position=UDim2.new(0,sx,0,-12)
-an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,0,-8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+aDockLabel.Position=UDim2.new(0,sx,1,12)
+an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,1,8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 an(aDockLabel.TextLabel,0.14,{TextTransparency=0}):Play()
 end
 end)
 al.AddSignal(hit.MouseLeave,function()
 if p._Dragging then return end  -- PERF: see MouseEnter above
+entry.Hovered=false
 an(vis.HoverScale,0.2,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 an(vis.Spark,0.2,{TextTransparency=1,Rotation=70}):Play()
 if not entry.Selected then
@@ -13963,7 +13965,7 @@ end)
 al.AddSignal(hit.MouseButton1Click,function()
 aDockSfx("Click")
 an(vis.HoverScale,0.08,{Scale=1.05}):Play()
-task.delay(0.08,function()if vis.Parent then an(vis.HoverScale,0.15,{Scale=1.2},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()end end)
+task.delay(0.08,function()if vis.Parent then an(vis.HoverScale,0.15,{Scale=entry.Hovered and 1.2 or 1},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()end end)
 B:SelectTab(tab.Index)
 end)
 end
