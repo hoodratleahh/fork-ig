@@ -354,16 +354,6 @@ DropdownTabBorder="White",
 
 LabelBackground="White",
 LabelBackgroundTransparency=.95,
-
--- Overdrive-port keys (flat cards + hairline borders). Themes may override any of these.
-ElementBorder="Text",
-ElementBorderTransparency=1,
-ControlBorderTransparency=.88,  -- FlatControls hairline on inputs/badges: visible on every theme
-ToggleOff="Text",
-ToggleOffTransparency=.85,
-SliderTrack="Text",
-SliderTrackTransparency=.95,
-PlaceholderText="Placeholder",
 }
 
 end end function a.c()
@@ -385,15 +375,9 @@ local l
 if d:IsStudio()or not writefile then
 l=a.load'a'
 else
--- LOADER FIX: Main-v2 picks exploit-vs-Studio with `return request and true or false`. On
--- Potassium the `request` global is polyfilled LATE by another script, so a load that starts
--- before that sees IsExploit()=false, takes the ReplicatedStorage "Request" remote path, gets an
--- Instance back, and dies at Main-v2 line 36 (`loadstring(src)` with an Instance). Symptom in
--- the hub console: "[Testol] local fork runtime error: :36: invalid argument #1 to 'loadstring'".
--- Force the exploit branch; game:HttpGet works everywhere this fork runs.
-local k=game.HttpGetAsync and game:HttpGetAsync(j)or h:GetAsync(j)
-if type(k)=="string"then k=k:gsub("return request and true or false","return true",1)end
-l=loadstring(k)()
+l=loadstring(
+game.HttpGetAsync and game:HttpGetAsync(j)or h:GetAsync(j)
+)()
 end
 
 l.SetIconsType"lucide"
@@ -1000,7 +984,6 @@ local B,C,F
 local G={
 CanDraggable=true,
 }
-local _pBase,_pSettle  -- pickup base scale + in-flight settle tween, per draggable (NOT per gesture)
 
 if not x or typeof(x)~="table"then
 x={v}
@@ -1037,18 +1020,6 @@ B=true
 C=L.Position
 F=v.Position
 p._Dragging=true  -- PERF: module-level flag read by hover handlers to short-circuit tween allocations during drag
--- ODH-style pickup: the window lifts ~1.5% once per gesture (never per frame) and settles on
--- release. Base scale is captured so a user UI-scale setting other than 1 is respected.
-local _sc=v:FindFirstChildOfClass("UIScale")  -- WindUI parents its UIScaleObj directly under Main, so this is the window's own scale (never the ScreenGui's)
-if _sc and p.DragPickup~=false then
-if _pSettle then
-_pSettle:Cancel()  -- re-grab mid-settle: keep the base captured at the start of this cycle (no creep)
-_pSettle=nil
-else
-_pBase=_sc.Scale   -- at rest: this is the true base (respects SetUIScale / AutoScale)
-end
-p.Tween(_sc,0.22,{Scale=_pBase*(p.DragPickupScale or 1.015)},Enum.EasingStyle.Cubic,Enum.EasingDirection.Out):Play()
-end
 
 if z and typeof(z)=="function"then
 z(true,A)
@@ -1059,14 +1030,6 @@ if L.UserInputState==Enum.UserInputState.End then
 B=false
 A=nil
 p._Dragging=false
-if _sc and p.DragPickup~=false and _pBase then
-local t=p.Tween(_sc,0.4,{Scale=_pBase},Enum.EasingStyle.Cubic,Enum.EasingDirection.Out)
-_pSettle=t
-t.Completed:Connect(function(st)
-if st==Enum.PlaybackState.Completed and _pSettle==t then _pSettle=nil end
-end)
-t:Play()
-end
 
 if z and typeof(z)=="function"then
 z(false,nil)
@@ -2367,7 +2330,7 @@ local ao=ah~="Input"
 
 local ap=ac("TextBox",{
 BackgroundTransparency=1,
-TextSize=ab.FlatControls and 15 or 17,
+TextSize=17,
 FontFace=Font.new(ab.Font,Enum.FontWeight.Regular),
 Size=UDim2.new(1,an and-29 or 0,1,0),
 PlaceholderText=ae,
@@ -2400,18 +2363,12 @@ ImageColor3="Accent",
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=.97,
 }),
-ab.NewRoundFrame(am,ab.FlatControls and"Squircle-Outline"or"Glass-1",{
--- FlatControls (Overdrive port): hairline themed border instead of the glass bevel. The theme
--- owns the transparency (ControlBorderTransparency, fallback .88): a static value here would be
--- written after the ThemeTag and win at build time.
-ThemeTag=ab.FlatControls and{
-ImageColor3="ElementBorder",
-ImageTransparency="ControlBorderTransparency",
-}or{
+ab.NewRoundFrame(am,"Glass-1",{
+ThemeTag={
 ImageColor3="Outline",
 },
 Size=UDim2.new(1,0,1,0),
-ImageTransparency=(not ab.FlatControls)and .75 or nil,
+ImageTransparency=.75,
 },{
 
 
@@ -2430,10 +2387,6 @@ ImageTransparency=(not ab.FlatControls)and .75 or nil,
 ab.NewRoundFrame(am,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 Name="Frame",
-ThemeTag=ab.FlatControls and{
-ImageColor3="LabelBackground",
-ImageTransparency="LabelBackgroundTransparency",
-}or nil,
 ImageColor3=Color3.new(1,1,1),
 ImageTransparency=.95
 },{
@@ -4220,7 +4173,7 @@ end
 
 local al=ac("TextLabel",{
 BackgroundTransparency=1,
-TextSize=ab.FlatControls and 15 or 17,
+TextSize=17,
 FontFace=Font.new(ab.Font,Enum.FontWeight.Regular),
 Size=UDim2.new(1,ak and-29 or 0,1,0),
 TextXAlignment="Left",
@@ -4247,17 +4200,12 @@ ImageColor3="Accent",
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=0.97,
 }),
-ab.NewRoundFrame(aj,ab.FlatControls and"Squircle-Outline"or"Glass-1.4",{
--- FlatControls (Overdrive port): hairline themed border instead of the glass bevel; the theme
--- owns the transparency (ControlBorderTransparency, fallback .88), see the input field.
-ThemeTag=ab.FlatControls and{
-ImageColor3="ElementBorder",
-ImageTransparency="ControlBorderTransparency",
-}or{
+ab.NewRoundFrame(aj,"Glass-1.4",{
+ThemeTag={
 ImageColor3="Outline",
 },
 Size=UDim2.new(1,0,1,0),
-ImageTransparency=(not ab.FlatControls)and 0.48 or nil,
+ImageTransparency=0.48,
 },{
 
 
@@ -5676,13 +5624,13 @@ or typeof(ag.Color)=="Color3"and GetTextColorForHSB(ag.Color)
 return ab("TextLabel",{
 BackgroundTransparency=1,
 Text=ap or"",
-TextSize=aq=="Desc"and(af.Window and af.Window.ElementDescSize or 15)or(af.Window and af.Window.ElementTitleSize or 17),
+TextSize=aq=="Desc"and 15 or 17,
 TextXAlignment="Left",
 ThemeTag={
 TextColor3=not ag.Color and("Element"..aq)or nil,
 },
 TextColor3=ag.Color and ar or nil,
-TextTransparency=aq=="Desc"and(af.Window and af.Window.ElementDescTransparency or 0.3)or 0,
+TextTransparency=aq=="Desc"and 0.3 or 0,
 TextWrapped=true,
 Size=UDim2.new(ag.Justify=="Between"and 1 or 0,0,0,0),
 AutomaticSize=ag.Justify=="Between"and"Y"or"XY",
@@ -5852,8 +5800,38 @@ Padding=UDim.new(0,8),
 }),
 },nil,true)
 
--- ODH-port: the old cursor-tracking hover (outline layer aA + a HoverGradient spotlight on the
--- fill) is gone; `b` is now a plain uniform fill that the MouseEnter handler fades to 0.93.
+local aA,aB=ac(ag.UICorner,"Squircle-Outline",{
+Size=UDim2.new(1,0,1,0),
+ImageTransparency=1,
+Active=false,
+ThemeTag={
+ImageColor3="Text",
+},
+Parent=at,
+},{
+ab("UIListLayout",{
+FillDirection="Horizontal",
+VerticalAlignment="Center",
+HorizontalAlignment="Center",
+Padding=UDim.new(0,8),
+}),
+ab("UIGradient",{
+Name="HoverGradient",
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.new(1,1,1)),
+ColorSequenceKeypoint.new(0.5,Color3.new(1,1,1)),
+ColorSequenceKeypoint.new(1,Color3.new(1,1,1)),
+},
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,1),
+NumberSequenceKeypoint.new(0.25,0.9),
+NumberSequenceKeypoint.new(0.5,0.3),
+NumberSequenceKeypoint.new(0.75,0.9),
+NumberSequenceKeypoint.new(1,1),
+},
+}),
+},nil,true)
+
 local b,d=ac(ag.UICorner,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=1,
@@ -5862,20 +5840,29 @@ ThemeTag={
 ImageColor3="Text",
 },
 Parent=at,
-},{},nil,true)
-
--- Overdrive-port resting hairline. Theme keys ElementBorder / ElementBorderTransparency
--- (defaults: Text / 1, i.e. invisible, so stock themes are unchanged).
-local aRB,aRBs=ac(ag.UICorner,"Squircle-Outline",{
-Name="RestBorder",
-Size=UDim2.new(1,0,1,0),
-Active=false,
-ThemeTag={
-ImageColor3="ElementBorder",
-ImageTransparency="ElementBorderTransparency",
+},{
+ab("UIGradient",{
+Name="HoverGradient",
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.new(1,1,1)),
+ColorSequenceKeypoint.new(0.5,Color3.new(1,1,1)),
+ColorSequenceKeypoint.new(1,Color3.new(1,1,1)),
 },
-Parent=at,
-},{},nil,true)
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,1),
+NumberSequenceKeypoint.new(0.25,0.9),
+NumberSequenceKeypoint.new(0.5,0.3),
+NumberSequenceKeypoint.new(0.75,0.9),
+NumberSequenceKeypoint.new(1,1),
+},
+}),
+ab("UIListLayout",{
+FillDirection="Horizontal",
+VerticalAlignment="Center",
+HorizontalAlignment="Center",
+Padding=UDim.new(0,8),
+}),
+},nil,true)
 
 local f,g=ac(ag.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
@@ -5940,18 +5927,24 @@ end)
 end
 
 if ag.Hover then
--- ODH-port: one cheap Cubic tween per enter/leave. The old handler tweened fill + outline
--- AND attached a NEW MouseMoved listener on every MouseEnter (connection leak) that wrote
--- two UIGradient offsets per mouse move. Overdrive rows have no hover at all; this keeps a
--- single soft fill glow so PC users still get feedback.
 aa.AddSignal(f.MouseEnter,function()
-if al and not aa._Dragging then
-ad(b,0.12,{ImageTransparency=0.93},Enum.EasingStyle.Cubic):Play()
+if al then
+
+ad(b,0.12,{ImageTransparency=0.9}):Play()
+ad(aA,0.12,{ImageTransparency=0.8}):Play()
+aa.AddSignal(f.MouseMoved,function(h,j)
+b.HoverGradient.Offset=
+Vector2.new(((h-f.AbsolutePosition.X)/f.AbsoluteSize.X)-0.5,0)
+aA.HoverGradient.Offset=
+Vector2.new(((h-f.AbsolutePosition.X)/f.AbsoluteSize.X)-0.5,0)
+end)
 end
 end)
 aa.AddSignal(f.InputEnded,function()
 if al then
-ad(b,0.12,{ImageTransparency=1},Enum.EasingStyle.Cubic):Play()
+
+ad(b,0.12,{ImageTransparency=1}):Play()
+ad(aA,0.12,{ImageTransparency=1}):Play()
 end
 end)
 end
@@ -6174,9 +6167,7 @@ end
 function ag.UpdateShape(h)
 if af.Window.NewElements then
 local j
--- Window.SeparateCards: every row is its own rounded card (Overdrive layout) instead of
--- the merged TL-TR / Square / BL-BR grouped-list blob.
-if af.ParentConfig.ParentType=="Group"or af.Window.SeparateCards then
+if af.ParentConfig.ParentType=="Group"then
 j="Squircle"
 else
 j=getElementPosition(h.Elements,ag.Index)
@@ -6188,7 +6179,7 @@ av:SetType(j)
 az:SetType(j)
 ax:SetType(j.."-Outline")
 d:SetType(j)
-if aRBs then aRBs:SetType(j.."-Outline")end
+aB:SetType(j.."-Outline")
 end
 end
 end
@@ -6399,11 +6390,6 @@ math.floor(aq/ap.Cols)*ap.Size.Y
 end
 
 local an=12
--- FlatControls (Overdrive port): 44x24 track, 18px round snow knob inset 3px, Cubic 0.25 slide,
--- no glass spritesheet / press-scale. Overdrive's toggle is 3 instances; this keeps the tree but
--- hides the glass subtree and drops every extra tween.
-local aFlat=(al and al.Window and al.Window.FlatControls)and true or false
-local aPad=aFlat and 3 or 2
 local ao
 if ag and ag~=""then
 ao=ac("ImageLabel",{
@@ -6426,12 +6412,12 @@ Parent=ai,
 })
 
 local aq=ab.NewRoundFrame(an,"Squircle",{
+ImageTransparency=.85,
 ThemeTag={
-ImageColor3="ToggleOff",
-ImageTransparency="ToggleOffTransparency",  -- fallback .85 in a.b; no static value here or it would overwrite the theme at build
+ImageColor3="Text"
 },
 Parent=ap,
-Size=UDim2.new(0,(al and al.Window and al.Window.ToggleWidth)or(ak and(52)or(40.8)),0,24),
+Size=UDim2.new(0,ak and(52)or(40.8),0,24),
 AnchorPoint=Vector2.new(1,0.5),
 Position=UDim2.new(0,0,0.5,0),
 Name="ToggleFrame",
@@ -6468,8 +6454,8 @@ NumberSequenceKeypoint.new(1,1),
 
 
 ab.NewRoundFrame(an,"Squircle",{
-Size=UDim2.new(0,aFlat and 18 or(ak and 30 or 20),0,aFlat and 18 or 20),
-Position=UDim2.new(0,aPad,0.5,0),
+Size=UDim2.new(0,ak and 30 or 20,0,20),
+Position=UDim2.new(0,2,0.5,0),
 AnchorPoint=Vector2.new(0,0.5),
 ImageTransparency=1,
 Name="Frame",
@@ -6477,9 +6463,7 @@ Name="Frame",
 ab.NewRoundFrame(an,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=0,
-ThemeTag=aFlat and{
-ImageColor3="ToggleBar",
-}or nil,
+
 AnchorPoint=Vector2.new(0.5,0.5),
 Position=UDim2.new(0.5,0,0.5,0),
 Name="Bar"
@@ -6489,7 +6473,6 @@ Size=UDim2.new(1,0,1,0),
 ImageColor3=Color3.new(1,1,1),
 Name="Highlight",
 ImageTransparency=1,
-Visible=not aFlat,
 },{
 
 
@@ -6567,31 +6550,29 @@ ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
 local ar
 local as
 
-local at=aFlat and 18 or(ak and 30 or 20)
+local at=ak and 30 or 20
 local au=aq.Size.X.Offset
-local aEase=aFlat and Enum.EasingStyle.Cubic or Enum.EasingStyle.Back
-local aDur=aFlat and 0.25 or 0.35
 
 function am.Set(av,aw,ax,ay)
 if not ay then
 if aw then
-ad(aq.Frame,aDur,{
-Position=UDim2.new(0,au-at-aPad,0.5,0),
-},aEase,Enum.EasingDirection.Out):Play()
+ad(aq.Frame,0.35,{
+Position=UDim2.new(0,au-at-2,0.5,0),
+},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
 ab.SetThemeTag(aq.Frame.Bar.Highlight.Glass,{ImageColor3="Toggle"},0.15)
 ad(aq.Frame.Bar.Highlight.Glass,0.15,{ImageTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 else
-ad(aq.Frame,aDur,{
-Position=UDim2.new(0,aPad,0.5,0),
-},aEase,Enum.EasingDirection.Out):Play()
+ad(aq.Frame,0.35,{
+Position=UDim2.new(0,2,0.5,0),
+},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
 ab.SetThemeTag(aq.Frame.Bar.Highlight.Glass,{ImageColor3="Text"},0.15)
 ad(aq.Frame.Bar.Highlight.Glass,0.15,{ImageTransparency=0.85},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 else
 if aw then
-aq.Frame.Position=UDim2.new(0,au-at-aPad,0.5,0)
+aq.Frame.Position=UDim2.new(0,au-at-2,0.5,0)
 else
-aq.Frame.Position=UDim2.new(0,aPad,0.5,0)
+aq.Frame.Position=UDim2.new(0,2,0.5,0)
 end
 end
 
@@ -6662,10 +6643,8 @@ local aA=aq.Frame.Position.X.Offset
 local aB=false
 local b=false
 
-if not aFlat then
 ad(aq.Frame.Bar.UIScale,0.28,{Scale=1.5},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 ad(aq.Frame.Bar.Highlight.BarOverlay,0.28,{ImageTransparency=.86},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-end
 
 if ar then ar:Disconnect()end
 
@@ -6682,9 +6661,9 @@ b=true
 end
 
 local g=d.Position.X-ay
-local h=math.max(aPad,math.min(aA+g,au-at-aPad))
+local h=math.max(2,math.min(aA+g,au-at-2))
 
-local j=math.clamp((h-aPad)/(au-at-aPad*2),0,1)
+local j=math.clamp((h-2)/(au-at-4),0,1)
 
 local l,m,p=am:GetGlassFrame(j)
 aq.Frame.Bar.Highlight.Glass.Image=l
@@ -6718,10 +6697,8 @@ local h=g>au/2
 ax:Set(h,true,false)
 end
 
-if not aFlat then
 ad(aq.Frame.Bar.UIScale,0.23,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 ad(aq.Frame.Bar.Highlight.BarOverlay,0.23,{ImageTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-end
 end)
 end
 end
@@ -7064,22 +7041,15 @@ ElementTable=al,
 ParentConfig=ak,
 }
 
--- FlatControls (Overdrive port): round 14px knob that grows to 18px on press (0.1 Cubic, stays
--- opaque), fill written directly instead of a tween per value change.
-local aFlat=ak.Window.FlatControls and true or false
-local tW=aFlat and(al.ThumbSize+1)or(ak.Window.NewElements and(al.ThumbSize*2)or(al.ThumbSize+2))
-local tH=aFlat and(al.ThumbSize+1)or(ak.Window.NewElements and(al.ThumbSize+4)or(al.ThumbSize+2))
-local pW=aFlat and(al.ThumbSize+5)or((ak.Window.NewElements and(al.ThumbSize*2)or(al.ThumbSize))+8)
-local pH=aFlat and(al.ThumbSize+5)or(al.ThumbSize+8)
 
 al.UIElements.SliderIcon=ae.NewRoundFrame(99,"Squircle",{
+ImageTransparency=.95,
 Size=al.Stacked and UDim2.new(1,-(aw-32)-16,0,4)or UDim2.new(1,not al.IsTextbox and-aw or(-al.TextBoxWidth-8),0,4),
 AnchorPoint=Vector2.new(0.5,0.5),
 Position=UDim2.new(0.5,0,0.5,0),
 Name="Frame",
 ThemeTag={
-ImageColor3="SliderTrack",
-ImageTransparency="SliderTrackTransparency",
+ImageColor3="Text",
 },
 },{
 ae.NewRoundFrame(99,"Squircle",{
@@ -7091,7 +7061,7 @@ ImageColor3="Slider",
 },
 },{
 ae.NewRoundFrame(99,"Squircle",{
-Size=UDim2.new(0,tW,0,tH),
+Size=UDim2.new(0,ak.Window.NewElements and(al.ThumbSize*2)or(al.ThumbSize+2),0,ak.Window.NewElements and(al.ThumbSize+4)or(al.ThumbSize+2)),
 Position=UDim2.new(1,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 ThemeTag={
@@ -7103,7 +7073,7 @@ ae.NewRoundFrame(99,"Glass-1",{
 Size=UDim2.new(1,0,1,0),
 ImageColor3=Color3.new(1,1,1),
 Name="Highlight",
-ImageTransparency=aFlat and 1 or .6,
+ImageTransparency=.6,
 },{
 
 
@@ -7205,7 +7175,7 @@ aA=CalculateValue(al.Value.Min+d*(al.Value.Max-al.Value.Min))
 aA=math.clamp(aA,al.Value.Min or 0,al.Value.Max or 100)
 
 if aA~=aq then
-if aFlat then al.UIElements.SliderIcon.Frame.Size=UDim2.new(d,0,1,0)else ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(d,0,1,0)}):Play()end
+ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(d,0,1,0)}):Play()
 al.UIElements.ValueBox.Text=FormatValue(aA)
 if ax then ax.TitleFrame.Text=FormatValue(aA)end
 al.Value.Default=FormatValue(aA)
@@ -7219,7 +7189,7 @@ local g=math.clamp((f-al.UIElements.SliderIcon.AbsolutePosition.X)/al.UIElements
 aA=CalculateValue(al.Value.Min+g*(al.Value.Max-al.Value.Min))
 
 if aA~=aq then
-if aFlat then al.UIElements.SliderIcon.Frame.Size=UDim2.new(g,0,1,0)else ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(g,0,1,0)}):Play()end
+ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(g,0,1,0)}):Play()
 al.UIElements.ValueBox.Text=FormatValue(aA)
 if ax then ax.TitleFrame.Text=FormatValue(aA)end
 al.Value.Default=FormatValue(aA)
@@ -7237,7 +7207,7 @@ ai=false
 ay.ScrollingEnabled=true
 
 if ak.Window.NewElements then
-ag(al.UIElements.SliderIcon.Frame.Thumb,aFlat and .1 or .2,{ImageTransparency=0,Size=UDim2.new(0,tW,0,tH)},aFlat and Enum.EasingStyle.Cubic or Enum.EasingStyle.Quint,aFlat and Enum.EasingDirection.Out or Enum.EasingDirection.InOut):Play()
+ag(al.UIElements.SliderIcon.Frame.Thumb,.2,{ImageTransparency=0,Size=UDim2.new(0,ak.Window.NewElements and(al.ThumbSize*2)or(al.ThumbSize+2),0,ak.Window.NewElements and(al.ThumbSize+4)or(al.ThumbSize+2))},Enum.EasingStyle.Quint,Enum.EasingDirection.InOut):Play()
 end
 if ax then ax:Close(false)end
 end
@@ -7249,7 +7219,7 @@ local b=math.clamp((aA-(al.Value.Min or 0))/((al.Value.Max or 100)-(al.Value.Min
 aA=CalculateValue(al.Value.Min+b*(al.Value.Max-al.Value.Min))
 
 if aA~=aq then
-if aFlat then al.UIElements.SliderIcon.Frame.Size=UDim2.new(b,0,1,0)else ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(b,0,1,0)}):Play()end
+ag(al.UIElements.SliderIcon.Frame,0.05,{Size=UDim2.new(b,0,1,0)}):Play()
 al.UIElements.ValueBox.Text=FormatValue(aA)
 if ax then ax.TitleFrame.Text=FormatValue(aA)end
 al.Value.Default=FormatValue(aA)
@@ -7307,7 +7277,7 @@ al:Set(ap,az)
 if az.UserInputType==Enum.UserInputType.MouseButton1 or az.UserInputType==Enum.UserInputType.Touch then
 
 if ak.Window.NewElements then
-ag(al.UIElements.SliderIcon.Frame.Thumb,aFlat and .1 or .24,{ImageTransparency=aFlat and 0 or .85,Size=UDim2.new(0,pW,0,pH)},aFlat and Enum.EasingStyle.Cubic or Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ag(al.UIElements.SliderIcon.Frame.Thumb,.24,{ImageTransparency=.85,Size=UDim2.new(0,(ak.Window.NewElements and(al.ThumbSize*2)or(al.ThumbSize))+8,0,al.ThumbSize+8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 if ax then ax:Open()end
 
@@ -10498,7 +10468,7 @@ Elements={},
 ContainerFrame=nil,
 UICorner=Window.UICorner-(Window.UIPadding/2),
 
-Gap=Window.ElementGap or(Window.NewElements and 1 or 6),
+Gap=Window.NewElements and 1 or 6,
 
 TabPaddingX=4+(Window.UIPadding/2),
 TabPaddingY=3+(Window.UIPadding/2),
@@ -12029,7 +11999,6 @@ TopBarButtonIconSize=at.TopBarButtonIconSize,
 
 ToggleKey=at.ToggleKey,
 ElementsRadius=at.ElementsRadius,
-FlatControls=at.FlatControls or false,
 Radius=at.Radius or 16,
 Transparent=at.Transparent or false,
 HideSearchBar=at.HideSearchBar~=false,
@@ -12080,10 +12049,6 @@ IsToggleDragging=false,
 }
 
 au.UICorner=au.Radius
--- FlatControls is also needed by components that never see the Window (badge, input field), so
--- mirror it onto the Creator before any element is built.
-if au.FlatControls then al.FlatControls=true end
-if at.DragPickup==false then al.DragPickup=false end  -- CreateWindow{DragPickup=false} disables the drag lift (Creator-level flag)
 
 au.TopBarButtonIconSize=au.TopBarButtonIconSize or(au.Topbar.ButtonsType=="Mac"and 11 or 16)
 
@@ -12877,59 +12842,6 @@ local _g=_s and _s:FindFirstChildOfClass"UIGradient"
 if not _g then return end
 au.UIElements.WindowGradient=_g
 au.UIElements.WindowStroke=_s
-end)
-
--- ODH-style click ripple: ONE Frame and ONE tween per click, fired on release like Overdrive so
--- it can never sit on top of a button during the click. It is the only press feedback Overdrive
--- has and it reads well on camera. Disable with Window.ClickRipple=false.
-task.spawn(function()
-local _m=au.UIElements.Main
-local _uis=game:GetService("UserInputService")
-local _gs=game:GetService("GuiService")
-local _rip=al.New("Frame",{
-Name="ClickRipple",
-AnchorPoint=Vector2.new(0.5,0.5),
-Size=UDim2.new(0,0,0,0),
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=99999,
-Visible=false,
-Parent=_m,
-ThemeTag={BackgroundColor3="Primary"},
-},{
-al.New("UICorner",{CornerRadius=UDim.new(1,0)}),
-})
-pcall(function()_rip.Interactable=false end)
-local _t0,_inside=0,false
-local function inWindow(i)
-local ap,as=_m.AbsolutePosition,_m.AbsoluteSize
-local sg=_m:FindFirstAncestorOfClass("ScreenGui")
-local ins=(sg and sg.IgnoreGuiInset)and _gs:GetGuiInset()or Vector2.zero
-local px,py=i.Position.X+ins.X,i.Position.Y+ins.Y
-if px<ap.X or py<ap.Y or px>ap.X+as.X or py>ap.Y+as.Y then return false end
-return true,px-ap.X,py-ap.Y
-end
-al.AddSignal(_uis.InputBegan,function(i)
-if i.UserInputType~=Enum.UserInputType.MouseButton1 and i.UserInputType~=Enum.UserInputType.Touch then return end
-_t0=os.clock()
-_inside=inWindow(i)and true or false
-end)
-al.AddSignal(_uis.InputEnded,function(i)
-if au.ClickRipple==false or au.Closed or au.Destroyed or not _inside then return end
-if i.UserInputType~=Enum.UserInputType.MouseButton1 and i.UserInputType~=Enum.UserInputType.Touch then return end
-if os.clock()-_t0>0.3 then return end
-local ok,rx,ry=inWindow(i)
-if not ok then return end
-local sc=(at.WindUI.UIScaleObj and at.WindUI.UIScaleObj.Scale)or at.WindUI.UIScale or 1  -- live scale, so a ripple right after a drag lift is not 1.5% off
-local pad=_m:FindFirstChildOfClass("UIPadding")
-local pl=pad and pad.PaddingLeft.Offset or 0
-local pt=pad and pad.PaddingTop.Offset or 0
-_rip.Position=UDim2.new(0,rx/sc-pl,0,ry/sc-pt)
-_rip.Size=UDim2.new(0,0,0,0)
-_rip.BackgroundTransparency=.6
-_rip.Visible=true
-al.Tween(_rip,0.3,{Size=UDim2.new(0,120,0,120),BackgroundTransparency=1},Enum.EasingStyle.Cubic,Enum.EasingDirection.Out):Play()
-end)
 end)
 function au.SetBorderGradient(v,colorSeq,thickness)
 if au._BorderFrame then au._BorderFrame:Destroy() au._BorderFrame=nil end
