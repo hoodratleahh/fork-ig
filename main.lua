@@ -13673,6 +13673,7 @@ local aDock,aDockTiles,aDockLabel,aDockHoverEntry=nil,{},nil,nil
 local aDockHidden=true
 local aDockPoll
 local aDockHideAt
+local aDockRevealUntil
 local function aDockH()local C=au.DockConfig return C.TileSize+C.Pad*2 end
 local function aDockIcon(name)
 local ok,r=pcall(function()return al.Icon(name)end)
@@ -13710,9 +13711,10 @@ if not aDock then return end
 aDockHidden=false
 aDockHideAt=nil
 aDock.ZIndex=au.IsFullscreen and 98 or 0
-if instant then aDock.Position=aDockPos(true)else
+if instant then aDock.Position=aDockPos(true)aDockRevealUntil=nil else
 an(aDock,0.32,{Position=aDockPos(true)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 aDockSfx("Reveal")
+aDockRevealUntil=os.clock()+0.42 -- let the staggered tile pop-in finish before the hover poll touches HoverScale
 end
 an(aDock.Grip,0.2,{BackgroundTransparency=1}):Play()
 an(aDock.Shadow,0.3,{ImageTransparency=0.5}):Play()
@@ -13984,7 +13986,7 @@ aDockPoll=af.RenderStepped:Connect(function()
 if not aDock or au.Nav~="Dock"or au.Closed then return end
 do -- cursor-driven per-tile magnify + name label (runs whether or not AutoHide is on)
 local mh=ae:GetMouseLocation()
-if p._Dragging or aDockHidden or au.Closed or not aDock.Visible then
+if p._Dragging or aDockHidden or au.Closed or not aDock.Visible or(aDockRevealUntil and os.clock()<aDockRevealUntil)then
 aDockApplyHover(nil)
 else
 local hv
