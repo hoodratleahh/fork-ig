@@ -13743,8 +13743,8 @@ local function aDockSelect(idx)
 for i,t in ipairs(aDockTiles)do
 local sel=(t.Index==idx)
 t.Selected=sel
-an(t.Visual,0.18,{ImageTransparency=sel and 0 or 0.42}):Play()
-an(t.Visual.Glyph,0.18,{ImageTransparency=sel and 0 or 0.3}):Play()
+an(t.Visual,0.18,{ImageTransparency=sel and 0 or 0.28}):Play()
+an(t.Visual.Glyph,0.18,{ImageTransparency=sel and 0 or 0.06}):Play()
 an(t.Visual.Dot,0.18,{BackgroundTransparency=sel and 0 or 1}):Play()
 end
 end
@@ -13764,8 +13764,8 @@ aDockLabel=al.NewRoundFrame(8,"Squircle",{
 Name="Label",
 Size=UDim2.new(0,0,0,24),
 AutomaticSize="X",
-AnchorPoint=Vector2.new(0.5,0),
-Position=UDim2.new(0.5,0,1,8),
+AnchorPoint=Vector2.new(0.5,1),
+Position=UDim2.new(0.5,0,0,-8),
 ImageColor3=Color3.fromRGB(255,255,255),
 ImageTransparency=1,
 ZIndex=6,
@@ -13877,7 +13877,7 @@ Size=UDim2.new(1,0,1,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 Position=UDim2.new(0.5,0,0.5,0),
 ImageColor3=col,
-ImageTransparency=0.42,
+ImageTransparency=0.28,
 ZIndex=3,
 Parent=slot,
 },{
@@ -13892,7 +13892,7 @@ Image=ic and ic[1]or"",
 ImageRectOffset=ic and ic[2].ImageRectPosition or Vector2.new(0,0),
 ImageRectSize=ic and ic[2].ImageRectSize or Vector2.new(0,0),
 ImageColor3=glyphCol,
-ImageTransparency=0.3,
+ImageTransparency=0.06,
 ZIndex=4,
 }),
 am("Frame",{
@@ -13945,8 +13945,8 @@ aDockLabel.ImageColor3=col
 aDockLabel.TextLabel.TextColor3=glyphCol
 local sc=at.WindUI.UIScale or 1
 local sx=(slot.AbsolutePosition.X+slot.AbsoluteSize.X/2-aDock.AbsolutePosition.X)/sc
-aDockLabel.Position=UDim2.new(0,sx,1,12)
-an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,1,8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+aDockLabel.Position=UDim2.new(0,sx,0,-12)
+an(aDockLabel,0.14,{ImageTransparency=0.06,Position=UDim2.new(0,sx,0,-8)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 an(aDockLabel.TextLabel,0.14,{TextTransparency=0}):Play()
 end
 end)
@@ -13955,8 +13955,8 @@ if p._Dragging then return end  -- PERF: see MouseEnter above
 an(vis.HoverScale,0.2,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 an(vis.Spark,0.2,{TextTransparency=1,Rotation=70}):Play()
 if not entry.Selected then
-an(vis,0.18,{ImageTransparency=0.42}):Play()
-an(vis.Glyph,0.18,{ImageTransparency=0.3}):Play()
+an(vis,0.18,{ImageTransparency=0.28}):Play()
+an(vis.Glyph,0.18,{ImageTransparency=0.06}):Play()
 end
 aDockLabelHide()
 end)
