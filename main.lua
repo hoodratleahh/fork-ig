@@ -11193,9 +11193,35 @@ ah.Tween(am.Tabs[ao].UIElements.Tile,0.2,{ImageColor3=am.Tabs[ao].IconColor:Lerp
 end
 
 task.spawn(function()
+local _vt=false
+pcall(function() _vt=(Window and Window.VirtualizeTabs)and true or false end)
+if _vt and not am._MainBar and am.Containers[ao] then
+am._MainBar=am.Containers[ao].Parent
+end
+if _vt and not am._TabHolder and am._MainBar then
+local _sg=am._MainBar:FindFirstAncestorWhichIsA("LayerCollector")
+local _h=Instance.new("Frame")
+_h.Name="TabVirtualHolder"
+_h.BackgroundTransparency=1
+_h.Visible=false
+_h.Size=UDim2.fromOffset(am._MainBar.AbsoluteSize.X,am._MainBar.AbsoluteSize.Y)
+_h.Parent=_sg
+am._TabHolder=_h
+am._MainBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+if am._TabHolder and am._MainBar then
+am._TabHolder.Size=UDim2.fromOffset(am._MainBar.AbsoluteSize.X,am._MainBar.AbsoluteSize.Y)
+end
+end)
+end
 for ap,aq in next,am.Containers do
 aq.AnchorPoint=Vector2.new(0,0.05)
 aq.Visible=false
+if _vt and am._TabHolder and ap~=ao and aq.Parent~=am._TabHolder then
+aq.Parent=am._TabHolder
+end
+end
+if _vt and am._MainBar and am.Containers[ao] and am.Containers[ao].Parent~=am._MainBar then
+am.Containers[ao].Parent=am._MainBar
 end
 local aTb=am.Tabs[ao]
 if aTb and aTb.BalanceColumns and not aTb._balancedOnce then
