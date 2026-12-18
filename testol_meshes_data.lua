@@ -52762,4 +52762,86 @@ local MESHES_ADD = {
 for k, v in pairs(MESHES_ADD) do if MESHES[k] == nil then MESHES[k] = v end end
 MESHES_ADD = nil
 
+-- Dec 18 2026: Christmas 2026 "BUNDLE: Sugar Cookie" godlies, dumped from the lobby game-pass stand.
+-- MeshPart roots with SurfaceAppearance; Icing also carries its ColorMap as TextureID in case the
+-- SurfaceAppearance maps cannot be set at runtime.
+local MESHES_XMAS26 = {
+["Frosting"] = {
+    Complete = true,
+    Model = {
+        Class = "MeshPart",
+        Id = 1,
+        Name = "KnifeDisplay",
+        Tags = { "WeaponDisplay" },
+        Props = {
+            CanCollide = false,
+            MeshId = "rbxassetid://74649916497499",
+            TextureID = "rbxassetid://94141089145613",
+            RelCF = CFrame.new(),
+            Size = Vector3.new(0.477277755737, 3.578395843506, 1.110951304436),
+            Transparency = 0,
+        },
+        Children = {
+            {
+                Class = "SurfaceAppearance",
+                Id = 2,
+                Name = "SurfaceAppearance",
+                Props = {
+                    ColorMap = "rbxassetid://83645555292287",
+                    TexturePack = "rbxassetid://80482271346950",
+                },
+            },
+        },
+    },
+    Meta = {
+        Event = "Christmas",
+        Image = "rbxthumb://type=Asset&w=150&h=150&id=121130543715192",
+        ItemID = 121130543715192,
+        ItemName = "Frosting",
+        ItemType = "Knife",
+        Rarity = "Godly",
+        Year = "2026",
+    },
+},
+["Icing"] = {
+    Complete = true,
+    Model = {
+        Class = "MeshPart",
+        Id = 1,
+        Name = "GunDisplay",
+        Tags = { "WeaponDisplay" },
+        Props = {
+            CanCollide = false,
+            MeshId = "rbxassetid://99241920511895",
+            TextureID = "rbxassetid://124583054463505",
+            RelCF = CFrame.new(),
+            Size = Vector3.new(0.678581178188, 1.511153101921, 2.345484972000),
+            Transparency = 0,
+        },
+        Children = {
+            {
+                Class = "SurfaceAppearance",
+                Id = 2,
+                Name = "SurfaceAppearance",
+                Props = {
+                    ColorMap = "rbxassetid://124583054463505",
+                    TexturePack = "rbxassetid://139126917119803",
+                },
+            },
+        },
+    },
+    Meta = {
+        Event = "Christmas",
+        Image = "rbxthumb://type=Asset&w=150&h=150&id=92494977332650",
+        ItemID = 92494977332650,
+        ItemName = "Icing",
+        ItemType = "Gun",
+        Rarity = "Godly",
+        Year = "2026",
+    },
+},
+}
+for k, v in pairs(MESHES_XMAS26) do if MESHES[k] == nil then MESHES[k] = v end end
+MESHES_XMAS26 = nil
+
 return MESHES, GRIPS
